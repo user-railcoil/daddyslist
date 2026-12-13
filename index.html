@@ -6164,28 +6164,140 @@ window.__dlNinaPanel=npOpen;
 
 }catch(e){}})();
 </script><script>
-/* [S0L] POOP AGAIN (Nov 18, 2026, owner request, v2): the Poop box is split in two inside its own width. Left half = the original Poop tap. Right half = a second button, "AGAIN?! 💩💩 +2". It is dimmed until the first poop is done today; tapping it early shows a joke note. When it is ready it pulses gold; tap, then tap again within 4 seconds to confirm. Confirm = +2 points, the 3D poop animation, a "Double Trouble!" note. One extra per day (2 poops a day total), saved per day in daddys-list-poop2 (day from window.__dlDayKey). On Daddy's device the button shows too (it follows her Poop box) but tapping it only shows a preview note and gives no points. Wording and points are in the text and PTS below. */
-(function(){var K='daddys-list-poop2',ADJ='daddys-list-points-adj',PTS=2,ls=localStorage,armed=0,armT;
+/* [S0L] POOP AGAIN (Nov 18, 2026, owner request, v2): the Poop box is split in two inside its own width. Left half = the original Poop tap. Right half = a second button, "AGAIN?! 💩💩 +2". It is dimmed until the first poop is done today; tapping it early shows a joke note. When it is ready it pulses gold; tap, then tap again within 4 seconds to confirm. Confirm = +2 points, the 3D poop animation, a "Double Trouble!" note. One extra per day (2 poops a day total). TRIPLE (Dec 13, 2026, owner: "3 poops on a good day"): once Double Trouble is done, the same button turns into "GOOD DAY?! +3" (PTS3), same tap-then-confirm, saved per day in daddys-list-poop3; then it reads TRIPLE TROUBLE, done today (3 poops a day max), saved per day in daddys-list-poop2 (day from window.__dlDayKey). On Daddy's device the button shows too (it follows her Poop box) but tapping it only shows a preview note and gives no points. Wording and points are in the text and PTS below. */
+(function(){var K='daddys-list-poop2',ADJ='daddys-list-points-adj',PTS=2,K3='daddys-list-poop3',PTS3=3,ls=localStorage,armed=0,armT,pd=null,lp=null,lpFired=0;
 var st=document.createElement('style');st.textContent='form.cell[data-fid="dayplan"].dl-p2on{padding-right:50%!important}.dl-p2{position:absolute;right:22px;top:10px;bottom:10px;width:calc(50% - 30px);z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;padding:2px;border-radius:12px;border:2px solid #ffd54a!important;background:#2a1640!important;color:#ffd54a!important;opacity:1!important;filter:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:0 1px 2px #000;overflow:hidden;font:900 12px/1.1 system-ui,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 10px rgba(0,0,0,.45)}.dl-p2 small{font:800 11px/1.1 system-ui,sans-serif;color:inherit!important;-webkit-text-fill-color:currentColor!important;opacity:1}.dl-p2.p2lck{border-style:dashed!important;color:#b9a56a!important}.dl-p2.p2rdy{animation:dlp2 1.3s ease-in-out infinite}.dl-p2.p2arm{background:#ffd54a!important;color:#2a1640!important;text-shadow:none}.dl-p2.p2dn{border-color:#59d48a!important;color:#59d48a!important}@keyframes dlp2{0%,100%{transform:scale(1)}50%{transform:scale(1.06);box-shadow:0 0 16px rgba(255,213,74,.8)}}';document.head.appendChild(st);
 function dk(){try{return window.__dlDayKey?String(window.__dlDayKey()):new Date().toDateString()}catch(e){return ''}}
 function adm(){try{return ls.getItem('__dl_role')==='daddy'}catch(e){return false}}
 function cellEl(){return document.querySelector('form.cell[data-fid="dayplan"]')}
 function firstDone(){var c=document.querySelector('form.cell[data-fid="dayplan"] .chk-done');return !!(c&&c.checked)}
 function used(){try{return ls.getItem(K)===dk()}catch(e){return true}}
+function used3(){try{return ls.getItem(K3)===dk()}catch(e){return true}}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:9001;max-width:86%;text-align:center;padding:12px 22px;border-radius:14px;background:#2a1640;color:#ffd54a;border:2px solid #ffd54a;font:800 17px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.55);pointer-events:none';document.body.appendChild(d);setTimeout(function(){d.remove()},2800)}
-function btn(f){var b=f.querySelector('.dl-p2');if(!b){b=document.createElement('button');b.type='button';b.className='dl-p2';b.addEventListener('click',click);f.appendChild(b)}return b}
-function paint(){var f=cellEl();if(!f)return;f.classList.add('dl-p2on');var b=btn(f),dn=firstDone(),u=used(),h;
-if(u){h='DOUBLE<br>TROUBLE<small>\u2713 done today</small>';b.className='dl-p2 p2dn'}
+/* UNDO (Dec 13, 2026, owner: could not unselect the poop bonuses after a reset): the last bonus is taken back (points removed, day flag cleared) by (1) un-checking or resetting the Poop box itself, which clears both bonuses, (2) LONG-PRESSING the bonus button (hold about 0.7 s) = undo the latest one, or (3) DOUBLE-TAPPING it once it reads TRIPLE TROUBLE. Works on Daddy's device too. */
+function adj(n,why){try{var a=parseInt(ls.getItem(ADJ)||'0',10)||0;window.__dlPtWhy=why;ls.setItem(ADJ,String(a+n))}catch(e){}}
+function undoOne(why){var w=why?' ('+why+')':'';if(used3()){try{ls.setItem(K3,'')}catch(e){}adj(-PTS3,'Triple Trouble taken back'+w);return 3}if(used()){try{ls.setItem(K,'')}catch(e){}adj(-PTS,'Double Trouble taken back'+w);return 2}return 0}
+function undoAll(why){var n=0,r;while((r=undoOne(why)))n++;if(n){armed=0;clearTimeout(armT);toast('Poop bonus taken back')}return n}
+function btn(f){var b=f.querySelector('.dl-p2');if(!b){b=document.createElement('button');b.type='button';b.className='dl-p2';b.addEventListener('click',click);
+b.addEventListener('pointerdown',function(){lpFired=0;clearTimeout(lp);if(!used())return;lp=setTimeout(function(){lpFired=1;var r=undoOne('long press');if(r){armed=0;clearTimeout(armT);try{navigator.vibrate&&navigator.vibrate([12,45,12])}catch(x){}toast(r===3?'Triple Trouble taken back (-'+PTS3+')':'Double Trouble taken back (-'+PTS+')');paint()}},700)});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(lp)})});
+b.addEventListener('dblclick',function(e){e.stopPropagation();if(used()&&used3()){undoOne('double tap');toast('Triple Trouble taken back (-'+PTS3+')');paint()}});
+f.appendChild(b)}return b}
+function paint(){var f=cellEl();if(!f)return;f.classList.add('dl-p2on');var b=btn(f),dn=firstDone(),u=used(),u3=used3(),h;if(pd===true&&!dn&&(u||u3)){undoAll('Poop box reset');u=used();u3=used3()}pd=dn;
+if(u&&u3){h='TRIPLE<br>TROUBLE<small>\u2713 done today</small>';b.className='dl-p2 p2dn'}
+else if(u){if(armed){h='REALLY?!<small>\ud83d\udc40 tap again</small>';b.className='dl-p2 p2rdy p2arm'}else{h='GOOD DAY?!<small>\ud83d\udca9\ud83d\udca9\ud83d\udca9 +'+PTS3+'</small>';b.className='dl-p2 p2rdy'}}
 else if(!dn){h='AGAIN?!<small>\ud83d\udca9\ud83d\udca9 +'+PTS+'</small>';b.className='dl-p2 p2lck'}
 else if(armed){h='REALLY?!<small>\ud83d\udc40 tap again</small>';b.className='dl-p2 p2rdy p2arm'}
 else{h='AGAIN?!<small>\ud83d\udca9\ud83d\udca9 +'+PTS+'</small>';b.className='dl-p2 p2rdy'}
-if(b.innerHTML!==h)b.innerHTML=h;var col=u?'#59d48a':!dn?'#b9a56a':armed?'#2a1640':'#ffd54a';[b].concat([].slice.call(b.querySelectorAll('small'))).forEach(function(n){n.style.setProperty('color',col,'important');n.style.setProperty('-webkit-text-fill-color',col,'important');n.style.setProperty('opacity','1','important')})}
-function click(e){e.stopPropagation();if(adm()){toast('Preview only: this one is for her to tap \ud83d\udca9');return}if(used())return;
-if(!firstDone()){toast('One at a time, Lovey! Poop first \ud83d\udca9');return}
+if(b.innerHTML!==h)b.innerHTML=h;var col=(u&&u3)?'#59d48a':u?(armed?'#2a1640':'#ffd54a'):!dn?'#b9a56a':armed?'#2a1640':'#ffd54a';[b].concat([].slice.call(b.querySelectorAll('small'))).forEach(function(n){n.style.setProperty('color',col,'important');n.style.setProperty('-webkit-text-fill-color',col,'important');n.style.setProperty('opacity','1','important')})}
+function click(e){e.stopPropagation();if(lpFired){lpFired=0;return}if(adm()){toast('Preview only: this one is for her to tap \ud83d\udca9');return}if(used()&&used3())return;
+if(!used()&&!firstDone()){toast('One at a time, Lovey! Poop first \ud83d\udca9');return}
 if(!armed){armed=1;paint();clearTimeout(armT);armT=setTimeout(function(){armed=0;paint()},4000);return}
-armed=0;clearTimeout(armT);try{ls.setItem(K,dk())}catch(x){return}
+armed=0;clearTimeout(armT);var third=used();try{ls.setItem(third?K3:K,dk())}catch(x){return}
 window.__dlNextKind='poop';clearTimeout(window.__dlNK);window.__dlNK=setTimeout(function(){window.__dlNextKind=null},3500);
-window.__dlPtWhy='Double Trouble: second poop today';
-var a=parseInt(ls.getItem(ADJ)||'0',10)||0;ls.setItem(ADJ,String(a+PTS));toast('Double Trouble! +'+PTS+' \ud83d\udca9\ud83d\udca9');paint()}
+window.__dlPtWhy=third?'Triple Trouble: third poop today (a good day)':'Double Trouble: second poop today';
+var a=parseInt(ls.getItem(ADJ)||'0',10)||0;ls.setItem(ADJ,String(a+(third?PTS3:PTS)));toast(third?'Triple Trouble! +'+PTS3+' \ud83d\udca9\ud83d\udca9\ud83d\udca9':'Double Trouble! +'+PTS+' \ud83d\udca9\ud83d\udca9');paint()}
+document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('chk-done')&&!t.checked&&t.closest&&t.closest('form.cell[data-fid="dayplan"]'))undoAll('Poop box un-checked')},true);
+document.addEventListener('reset',function(e){var f=e.target;if(f&&f.matches&&f.matches('form.cell[data-fid="dayplan"]'))setTimeout(function(){if(!firstDone()){undoAll('Poop box reset');paint()}},0)},true);
 document.addEventListener('change',paint,true);setInterval(paint,800);paint()})();
-</script></body></html>
+</script><script>/* QUICK TASK TAKEOVER v3 (Dec 13, 2026, owner request). ADMIN CANNOT TRIGGER IT (v3): in admin mode ?quick, __dlQuick() and the auto-show do nothing. Instead her device writes a LIVE entry to the synced log the moment the screen starts for her, and Daddy's device (checked every 2 seconds) then shows the same blinking screen with the countdown synced to her start time, marked as watching. When she taps DONE the screen closes and the verify panel opens; if she skips or runs out, the screen says so. A LIVE entry older than the countdown counts as MISSED. To test, open ?quick in a normal (non-admin) browser. Original v2 notes: full-screen blinking "QUICK, LOVEY" screen with a 3:00 countdown, worth 6 points x the active golden-heart boost (daddys-list-boost, x2 or x3). Show it with window.__dlQuick() or ?quick on the end. HER SIDE: DONE does NOT pay. It sends the result to Daddy (start time, tap time, seconds used) and she waits for his OK. Time running out is logged as MISSED, NOT NOW as SKIPPED. DADDY SIDE (admin mode): a panel pops up when she sends DONE and shows when it started, when she tapped, how much of the 3:00 she used and IN TIME or OVER TIME, with Approve (pays the points, once) and Reject. A lightning button at the bottom right reopens the list of recent tries. Log: synced key daddys-list-quick-log, a flat map { startMs: "status|startMs|doneMs|points|multiplier|decidedMs" } where status is pending, approved, rejected, missed or skipped; the newest 30 are kept. Admin mode is a dry run on her screen: nothing is logged or paid. Auto-show once a day at a random moment is at the bottom. Tweak QT_SECS, QT_BASE, QT_BLINK (keep .5 or slower), QT_MIN_S, QT_MAX_S, QT_MAX_TASKS. Reduced-motion turns the hard blink into a slow glow. */
+(function(){var QT_SECS=180,QT_BASE=6,QT_BLINK=.6,QT_MIN_S=60,QT_MAX_S=240,QT_MAX_TASKS=3,GRACE=3000,ADJ='daddys-list-points-adj',BK='daddys-list-boost',LOGK='daddys-list-quick-log',DAYK='daddys-list-quick-day',ov=null,tm=null,buzz=null,prevChat=false,cur=null,prev=null;
+function mult(){try{var o=JSON.parse(localStorage.getItem(BK)||'null');if(o&&typeof o==='object'&&o.u>Date.now()&&o.m>1)return Math.min(3,Math.floor(o.m))}catch(e){}return 1}
+function isAdm(){try{return localStorage.getItem('__dl_role')==='daddy'}catch(e){return false}}
+function vib(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function qtoast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483300;max-width:86%;text-align:center;padding:12px 20px;border-radius:14px;background:#2a0010;color:#ffe14a;border:2px solid #ff3b6b;font:800 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.55);pointer-events:none';document.body.appendChild(d);setTimeout(function(){d.remove()},2600)}
+/* ---- log ---- */
+function logGet(){try{var o=JSON.parse(localStorage.getItem(LOGK)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}}
+function logPut(o){try{var k=Object.keys(o).sort();while(k.length>30)delete o[k.shift()];localStorage.setItem(LOGK,JSON.stringify(o))}catch(e){}}
+function parse(id,v){var a=String(v).split('|');return{id:id,st:a[0],start:+a[1]||0,done:+a[2]||0,pts:+a[3]||0,m:+a[4]||1,dec:+a[5]||0}}
+function enc(r){return[r.st,r.start,r.done||0,r.pts,r.m,r.dec||0].join('|')}
+function recs(){var o=logGet(),now=Date.now();return Object.keys(o).sort().reverse().map(function(k){var r=parse(k,o[k]);if(r.st==='live'&&now>r.start+QT_SECS*1000+GRACE)r.st='missed';return r})}
+function setRec(r){var o=logGet();o[r.id]=enc(r);logPut(o)}
+/* ---- helpers ---- */
+function fmt(ms){var t=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s}
+function fmtUsed(ms){var t=Math.max(0,Math.round(ms/1000)),m=Math.floor(t/60),s=t%60;return m+':'+(s<10?'0':'')+s}
+var DF=null;try{DF=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit',second:'2-digit'})}catch(e){}
+function clock(t){try{return(DF||new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'})).format(new Date(t))}catch(e){return new Date(t).toLocaleTimeString()}}
+function css(){if(document.getElementById('dlq-css'))return;var s=document.createElement('style');s.id='dlq-css';s.textContent='#dlq{position:fixed;inset:0;z-index:2147483200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.6vh,22px);padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;background:#ff003c;touch-action:manipulation;overflow:hidden;animation:dlqBg '+QT_BLINK+'s steps(1,end) infinite}'
++'#dlq *{box-sizing:border-box;-webkit-user-select:none;user-select:none}#dlq.off{animation:none;background:#1a0008}'
++'@keyframes dlqBg{0%{background:#ff003c}50%{background:#12000a}100%{background:#ff003c}}'
++'@keyframes dlqTx{0%{color:#fff;text-shadow:0 0 18px #fff}50%{color:#ff3b6b;text-shadow:0 0 22px #ff003c}100%{color:#fff;text-shadow:0 0 18px #fff}}'
++'@keyframes dlqPop{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}'
++'#dlq .q1{font-size:clamp(34px,11vw,64px);font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1;animation:dlqTx '+QT_BLINK+'s steps(1,end) infinite}'
++'#dlq .q2{max-width:560px;font-size:clamp(21px,6.2vw,34px);font-weight:800;line-height:1.22;text-shadow:0 2px 14px rgba(0,0,0,.6)}#dlq .q2 b{color:#ffe14a}'
++'#dlq .qm{font-size:clamp(17px,5vw,26px);font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;border:3px solid #ffe14a;border-radius:12px;color:#ffe14a;background:rgba(0,0,0,.45)}'
++'#dlq .qt{font:900 clamp(64px,22vw,140px)/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-shadow:0 4px 24px rgba(0,0,0,.7)}'
++'#dlq .qb{width:min(86vw,420px);height:12px;border-radius:99px;background:rgba(0,0,0,.45);overflow:hidden}#dlq .qb i{display:block;height:100%;width:100%;background:#ffe14a;transform-origin:left;transition:transform .25s linear}'
++'#dlq .qg{font-size:clamp(40px,13vw,80px);font-weight:900;letter-spacing:.1em;animation:dlqPop .6s ease-in-out infinite}'
++'#dlq button{width:min(86vw,420px);min-height:56px;border:0;border-radius:16px;font:900 clamp(20px,5.6vw,26px) system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}'
++'#dlq .qd{background:#ffe14a;color:#2a0010;box-shadow:0 0 0 4px rgba(255,255,255,.85),0 6px 26px rgba(0,0,0,.55)}'
++'#dlq .qn{min-height:44px;background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.6);font-size:16px;font-weight:700}'
++'#dlq .qx{font-size:clamp(15px,4.2vw,20px);font-weight:700;opacity:.95;min-height:1.3em;max-width:480px}'
++'@media (max-height:560px){#dlq{gap:6px}#dlq .qt{font-size:clamp(48px,16vh,90px)}#dlq .qg{font-size:clamp(28px,9vh,50px)}#dlq .q2{font-size:clamp(16px,4.4vh,24px)}}'
++'@media (prefers-reduced-motion:reduce){#dlq{animation:dlqGlow 2.4s ease-in-out infinite}#dlq .q1{animation:none}#dlq .qg{animation:none}@keyframes dlqGlow{0%,100%{background:#d1002f}50%{background:#7a0020}}}'
++'#dlq-b{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);width:48px;height:48px;border-radius:50%;border:2px solid #ff3b6b;background:#2a0010;color:#fff;font-size:22px;line-height:1;padding:0;z-index:2147483000;display:none;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}#dlq-b.p{animation:dlqPop .8s ease-in-out infinite;box-shadow:0 0 16px #ff003c}#dlq-b em{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:#ffe14a;color:#2a0010;font:900 12px/20px system-ui,sans-serif;font-style:normal;text-align:center;padding:0 4px}'
++'#dlq-v{position:fixed;inset:0;z-index:2147483150;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.8);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}#dlq-v.show{display:flex}'
++'#dlq-v .vb{width:100%;max-width:420px;max-height:88vh;overflow-y:auto;background:#0c0510;color:#fff;border:2px solid #ff3b6b;border-radius:18px;padding:16px;font-family:system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}'
++'#dlq-v h3{margin:0 0 10px;font-size:20px;color:#ff3b6b;letter-spacing:.05em;text-transform:uppercase}'
++'#dlq-v .vr{border:2px solid #3a2150;border-radius:14px;padding:12px;margin:0 0 10px;background:#150a1d;font-size:15px;line-height:1.5}#dlq-v .vr.pe{border-color:#ffe14a}'
++'#dlq-v .vs{display:inline-block;font-weight:900;font-size:12px;letter-spacing:.1em;padding:2px 8px;border-radius:99px;background:#3a2150;margin-bottom:4px}'
++'#dlq-v .ok{background:#00a88f;color:#fff}#dlq-v .no{background:#b91c1c;color:#fff}#dlq-v .pe .vs{background:#ffe14a;color:#2a0010}'
++'#dlq-v .it{font-size:20px;font-weight:900}#dlq-v .it.g{color:#00d4b4}#dlq-v .it.r{color:#ff6b6b}'
++'#dlq-v .va{display:flex;gap:8px;margin-top:10px}#dlq-v button{flex:1;min-height:48px;border-radius:12px;border:0;font:800 15px system-ui,sans-serif;color:#fff;background:#3a2150;cursor:pointer;touch-action:manipulation}#dlq-v .ap{background:#00a88f}#dlq-v .rj{background:#b91c1c}#dlq-v .cl{width:100%;margin-top:4px}';document.head.appendChild(s)}
+function stop(){clearInterval(tm);tm=null;clearInterval(buzz);buzz=null}
+function close(){stop();if(ov&&ov.parentNode)ov.parentNode.removeChild(ov);ov=null;window.__dlChatOpen=prevChat;if(prev&&isAdm())setTimeout(vShow,300)}
+function calm(title,line,btn){stop();if(!ov)return;ov.classList.add('off');var q=ov.querySelector('.q1');q.style.animation='none';q.textContent=title;ov.querySelector('.qb i').style.transform='scaleX(0)';var g=ov.querySelector('.qg');g.style.animation='none';g.textContent='\u2665';ov.querySelector('.qx').textContent=line;var d=ov.querySelector('.qd');d.textContent=btn||'CLOSE';d.onclick=close;var n=ov.querySelector('.qn');if(n)n.style.display='none'}
+function finish(st){if(!cur||cur.over)return;var c=cur;c.over=1;var adm=isAdm(),now=Date.now();
+if(!adm)setRec({id:c.id,st:st,start:c.start,done:st==='pending'?now:0,pts:c.pts,m:c.m,dec:0});else prev={id:c.id,st:st,start:c.start,done:st==='pending'?now:0,pts:c.pts,m:c.m,dec:0};
+if(st==='pending'){vib([14,40,14,40,30]);ov.querySelector('.qt').textContent=fmtUsed(now-c.start);calm('Sent to Daddy',adm?'Test mode: nothing was sent.':'He\u2019ll check your time on cam and approve your '+c.pts+' points.')}
+else if(st==='missed'){ov.querySelector('.qt').textContent='0:00';calm('Time\u2019s up','No points this time, lovey.')}
+else close()}
+function show(mir){if(ov)return;if(!mir&&isAdm())return;css();var m=mir?mir.m:mult(),pts=mir?mir.pts:QT_BASE*m,adm=isAdm(),start=mir?mir.start:Date.now();cur={id:mir?mir.id:String(start),start:start,m:m,pts:pts,over:0,mir:!!mir};if(!mir)setRec({id:cur.id,st:'live',start:start,done:0,pts:pts,m:m,dec:0});prevChat=!!window.__dlChatOpen;window.__dlChatOpen=true;
+ov=document.createElement('div');ov.id='dlq';ov.setAttribute('role','alertdialog');ov.setAttribute('aria-live','assertive');
+ov.innerHTML='<div class="q1">Quick, lovey!</div><div class="q2">You have <b>3 minutes</b> to taste your ass on cam for daddy for <b>'+QT_BASE+' points</b>!</div><div class="qm">'+(m>1?'Boost x'+m+' = '+pts+' points!':'Multipliers apply!')+'</div><div class="qg">GO!</div><div class="qt">'+fmt(QT_SECS*1000)+'</div><div class="qb"><i></i></div><div class="qx">'+(mir?'She is seeing this right now. You will review it when she taps DONE.':'')+'</div><button type="button" class="qd">DONE</button><button type="button" class="qn">NOT NOW</button>';
+document.body.appendChild(ov);if(mir){var qd=ov.querySelector('.qd');qd.textContent='CLOSE';qd.onclick=close;ov.querySelector('.qn').style.display='none'}else{ov.querySelector('.qd').onclick=function(){finish('pending')};ov.querySelector('.qn').onclick=function(){finish('skipped')}}
+var end=start+QT_SECS*1000,tt=ov.querySelector('.qt'),bar=ov.querySelector('.qb i');
+function tick(){if(!cur||cur.over)return;var left=end-Date.now();if(left<=0){if(cur.mir){cur.over=1;tt.textContent='0:00';calm('Time\u2019s up','The 3 minutes ran out. If she tapped DONE in time, it shows in your list.')}else finish('missed');return}tt.textContent=fmt(left);bar.style.transform='scaleX('+(left/(QT_SECS*1000)).toFixed(4)+')'}
+tick();tm=setInterval(tick,250);vib([120,60,120]);buzz=setInterval(function(){if(cur&&!cur.over)vib([60,40,60])},5000)}
+/* ---- Daddy's verify panel (admin mode only) ---- */
+var vp=null,vb=null,seen={},vOpen=0,vPrev=false;
+function stText(r){return r.st==='live'?'LIVE NOW':r.st==='pending'?'WAITING FOR YOU':r.st==='approved'?'APPROVED':r.st==='rejected'?'REJECTED':r.st==='missed'?'MISSED, TIME RAN OUT':'SKIPPED, NOT NOW'}
+function row(r){var used=r.done?r.done-r.start:0,late=r.done&&used>QT_SECS*1000+GRACE,h='<div class="vr'+(r.st==='pending'?' pe':'')+'"><span class="vs '+(r.st==='approved'?'ok':r.st==='rejected'||r.st==='missed'?'no':'')+'">'+stText(r)+'</span><br>Started <b>'+clock(r.start)+'</b> (Dallas)';
+if(r.done)h+='<br>She tapped DONE <b>'+clock(r.done)+'</b><br>Used <b>'+fmtUsed(used)+'</b> of '+fmtUsed(QT_SECS*1000)+' &nbsp; <span class="it '+(late?'r':'g')+'">'+(late?'OVER TIME':'IN TIME')+'</span>';
+h+='<br>Worth <b>'+r.pts+'</b> points'+(r.m>1?' (boost x'+r.m+')':'');
+if(r.st==='pending')h+='<div class="va"><button class="rj" data-a="rj" data-id="'+r.id+'">Reject</button><button class="ap" data-a="ap" data-id="'+r.id+'">'+(late?'Approve anyway':'Approve +'+r.pts)+'</button></div>';
+return h+'</div>'}
+function vPaint(){if(!vp)return;var rs=recs().slice(0,8);vp.querySelector('.vb').innerHTML='<h3>\u26a1 Quick task</h3><div class="vr" style="font-size:13px">Her schedule today: <b>'+plan()+'</b></div>'+(prev?'<div class="vr" style="border-color:#8b2be2">PREVIEW of what you see when she plays it. Test run, nothing saved.</div>'+row(prev):'')+(rs.length?rs.map(row).join(''):'<div class="vr">Nothing yet.</div>')+'<button class="cl" data-a="x">CLOSE</button>'}
+function vShow(){if(!vp)return;vPaint();if(!vOpen){vOpen=1;vPrev=!!window.__dlChatOpen;window.__dlChatOpen=true}vp.classList.add('show')}
+function vHide(){if(!vp)return;prev=null;vp.classList.remove('show');if(vOpen){vOpen=0;window.__dlChatOpen=vPrev}}
+function decide(id,ok){if(prev&&id===prev.id){prev=null;qtoast('Preview only: nothing was saved');vPaint();return}var o=logGet();if(!o[id])return;var r=parse(id,o[id]);if(r.st!=='pending')return;r.st=ok?'approved':'rejected';r.dec=Date.now();setRec(r);
+if(ok){try{var a=parseInt(localStorage.getItem(ADJ)||'0',10)||0;window.__dlPtWhy='Quick task approved by Daddy'+(r.m>1?' (boost x'+r.m+')':'');localStorage.setItem(ADJ,String(a+r.pts))}catch(e){}}vib([12,45,12]);vPaint();vBadge()}
+function vBadge(){if(!vb)return;var rs=recs(),p=rs.filter(function(r){return r.st==='pending'}).length;vb.style.display=(rs.length||isAdm())?'flex':'none';vb.className=p?'p':'';vb.innerHTML='\u26a1'+(p?'<em>'+p+'</em>':'')}
+var mseen={};
+function mirrorCheck(rs){if(ov&&cur&&cur.mir){var r=rs.filter(function(x){return x.id===cur.id})[0];if(r&&r.st!=='live'&&!cur.over){if(r.st==='pending'){close();seen[r.id]=1;vShow();vib([20,60,20])}else{cur.over=1;calm(r.st==='skipped'?'She tapped NOT NOW':'Time\u2019s up',r.st==='skipped'?'She skipped this one.':'She ran out of time.')}}return}
+if(ov||vOpen)return;rs.forEach(function(r){if(r.st==='live'&&!mseen[r.id]&&Date.now()<r.start+QT_SECS*1000){mseen[r.id]=1;if(!ov&&!vOpen)show(r)}})}
+function vInit(){css();vp=document.createElement('div');vp.id='dlq-v';vp.innerHTML='<div class="vb"></div>';document.body.appendChild(vp);vb=document.createElement('button');vb.id='dlq-b';vb.type='button';vb.setAttribute('aria-label','Quick task log');document.body.appendChild(vb);
+vb.addEventListener('click',vShow);
+vp.addEventListener('click',function(e){var b=e.target.closest('button');if(!b){if(e.target===vp)vHide();return}var a=b.getAttribute('data-a');if(a==='x')vHide();else if(a==='ap')decide(b.getAttribute('data-id'),true);else if(a==='rj')decide(b.getAttribute('data-id'),false)});
+setInterval(function(){if(!isAdm()){vb.style.display='none';return}vBadge();var rs=recs();mirrorCheck(rs);rs.forEach(function(r){if(r.st==='pending'&&!seen[r.id]){seen[r.id]=1;if(!ov&&!vOpen){vShow();vib([20,60,20])}}});if(vOpen)vPaint()},2000)}
+/* ---- public + auto show ---- */
+window.__dlQuick=function(){if(isAdm()){qtoast('You cannot trigger this. It shows when she sees it.');return}show()};window.__dlQuickClose=close;window.__dlQuickLog=function(){return recs()};
+/* AUTO SHOW once per day (synced key daddys-list-quick-day): on whichever comes first, a random QT_MIN_S to QT_MAX_S after load or her 1st to QT_MAX_TASKS-th task check-off. Waits while another popup or story scene is open or the tab is hidden. Never runs in admin mode (v3): Daddy only sees it when it plays for her (live mirror). ?quick and __dlQuick() ignore the once-a-day rule. */
+var armed=0;
+function today(){try{return window.__dlDayKey?window.__dlDayKey():new Date().toDateString()}catch(e){return new Date().toDateString()}}
+function shownToday(){try{return localStorage.getItem(DAYK)===today()}catch(e){return false}}
+function rnd(a,b){return a+Math.random()*(b-a)}
+/* 7-DAY RHYTHM (Dec 13, 2026, owner): the wait changes day to day so she never knows. Each calendar day (from the app's day key, so it is the same on every device) maps to one of 7 profiles that repeat every 7 days. min/max = seconds after the page loads (a random point inside that range each visit); a/b = how many task check-offs can trigger it first (random inside a..b). It can fire sooner on the check-offs, whichever comes first. On a long-wait day she may leave the site before it shows, and then it simply does not play that day. Edit PROFILES to change the rhythm. */
+var PROFILES=[{n:'Right there',min:5,max:20,a:1,b:1},{n:'Long wait',min:900,max:2400,a:5,b:7},{n:'Almost instant',min:10,max:30,a:1,b:2},{n:'Short wait',min:60,max:180,a:2,b:3},{n:'Slow',min:480,max:1200,a:4,b:6},{n:'Medium',min:120,max:300,a:2,b:4},{n:'Sneaky',min:1500,max:2700,a:1,b:1}];
+function prof(){var d=0;try{var k=String(window.__dlDayKey?window.__dlDayKey():''),m=k.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);d=m?Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):Math.floor(Date.now()/864e5)}catch(e){d=Math.floor(Date.now()/864e5)}return PROFILES[((d%7)+7)%7]}
+function plan(){var P=prof();return P.n+': '+(P.min<60?P.min+' to '+P.max+' sec':Math.round(P.min/60)+' to '+Math.round(P.max/60)+' min')+' after she opens it, or after her '+(P.a===P.b?P.a:P.a+' to '+P.b)+(P.b===1?'st task check-off':' task check-offs')}
+window.__dlQuickPlan=plan;
+function auto(){var A=false;if(armed||isAdm()||shownToday())return;armed=1;var P=prof(),tasks=0,need=Math.round(rnd(P.a,P.b)),t0=null;
+function disarm(){armed=0;clearTimeout(t0);document.removeEventListener('change',onChg,true)}
+function fire(){if(!armed)return;if(!A&&(isAdm()||shownToday())){disarm();return}if(ov||window.__dlChatOpen||document.hidden||document.querySelector('.dl-fox:not(.leave)')){t0=setTimeout(fire,10000);return}disarm();if(!A){try{localStorage.setItem(DAYK,today())}catch(e){}}show()}
+function onChg(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('chk-done')||!t.checked)return;tasks++;if(tasks>=need){clearTimeout(t0);t0=setTimeout(fire,rnd(2500,6000))}}
+document.addEventListener('change',onChg,true);t0=setTimeout(fire,A?8000:rnd(P.min,P.max)*1000)}
+function boot(){try{vInit()}catch(e){}try{if(/[?&]quick\b/.test(location.search))setTimeout(function(){if(!isAdm())show()},900);else auto()}catch(e){}}
+if(document.readyState==='complete')boot();else window.addEventListener('load',boot)})();
+</script>
+</body></html>
